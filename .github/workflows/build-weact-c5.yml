@@ -8,7 +8,8 @@ on:
     paths:
       - 'main/**'
       - 'CMakeLists.txt'
-      - 'sdkconfig.defaults.weact_esp32c5'
+      - 'sdkconfig.defaults'
+      - 'sdkconfig.defaults.esp32c5'
       - 'partitions_weact_esp32c5.csv'
       - 'dependencies.lock.weact_esp32c5'
       - '.github/workflows/build-weact-c5.yml'

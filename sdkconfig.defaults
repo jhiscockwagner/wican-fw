@@ -1,0 +1,5 @@
+# Intentionally empty (comments only).
+#
+# ESP-IDF only loads sdkconfig.defaults.<target> (e.g. sdkconfig.defaults.esp32c5 for the WeAct
+# ESP32-C5 CAN-FD board) when a base sdkconfig.defaults file exists. The ESP32-C3 build keeps using
+# the committed "sdkconfig" and is not affected by this file.

@@ -9,7 +9,7 @@ $env:WICAN_BOARD = "weact_esp32c5_canfd"
 
 $IdfArgs = @("-B", $BuildDir,
              "-DSDKCONFIG=$(Join-Path $PWD 'sdkconfig.weact_c5')",
-             "-DSDKCONFIG_DEFAULTS=$(Join-Path $PWD 'sdkconfig.defaults.weact_esp32c5')",
+             "-DSDKCONFIG_DEFAULTS=$(Join-Path $PWD 'sdkconfig.defaults.esp32c5')",
              "-DWICAN_BOARD=$($env:WICAN_BOARD)")
 
 if ($args.Count -gt 0 -and $args[0] -eq "clean") {

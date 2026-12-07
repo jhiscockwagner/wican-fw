@@ -1,5 +1,6 @@
 # WiCAN on the WeAct Studio CAN-FD DevBoard V1 (ESP32-C5-WROOM-1-N16R8)
-# Used by tools/weact_c5/build.sh via -DSDKCONFIG_DEFAULTS; the generated config goes to
+# ESP-IDF loads sdkconfig.defaults.<target> automatically, so this applies to every esp32c5 build
+# (idf.py, the VSCode ESP-IDF extension, tools/weact_c5/build.sh). build.sh writes the config to
 # sdkconfig.weact_c5 so the committed ESP32-C3 "sdkconfig" is never touched.
 CONFIG_IDF_TARGET="esp32c5"
 

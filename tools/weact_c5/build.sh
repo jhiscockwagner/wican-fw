@@ -15,7 +15,7 @@ export WICAN_BOARD=weact_esp32c5_canfd
 
 IDF_ARGS=(-B "$BUILD_DIR"
           "-DSDKCONFIG=$PWD/sdkconfig.weact_c5"
-          "-DSDKCONFIG_DEFAULTS=$PWD/sdkconfig.defaults.weact_esp32c5"
+          "-DSDKCONFIG_DEFAULTS=$PWD/sdkconfig.defaults.esp32c5"
           "-DWICAN_BOARD=$WICAN_BOARD")
 
 if [[ "${1:-}" == "clean" ]]; then
