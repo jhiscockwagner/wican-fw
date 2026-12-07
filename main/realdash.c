@@ -20,7 +20,7 @@
 #include <inttypes.h>
 #include <string.h>
 //#include "esp_log.h"
-#include "driver/twai.h"
+#include "can.h"
 
 static const uint32_t Crc32(const uint8_t* data, size_t numBytes)
 {
@@ -78,7 +78,7 @@ uint8_t chksum8(uint8_t *buff, size_t len)
     return (uint8_t)sum;
 }
 
-uint8_t real_dash_set_66(twai_message_t *msg, uint8_t *buf)
+uint8_t real_dash_set_66(can_frame_t *msg, uint8_t *buf)
 {
 	uint8_t i;
 	uint8_t frame_len = 0;
@@ -115,7 +115,7 @@ uint8_t real_dash_set_66(twai_message_t *msg, uint8_t *buf)
 }
 
 
-uint8_t real_dash_parse_66(twai_message_t *msg, uint8_t *buf)
+uint8_t real_dash_parse_66(can_frame_t *msg, uint8_t *buf)
 {
 	uint8_t i;
 	uint32_t crc = 0;
@@ -152,7 +152,7 @@ uint8_t real_dash_parse_66(twai_message_t *msg, uint8_t *buf)
 	return 0;
 }
 
-uint8_t real_dash_parse_44(twai_message_t *msg, uint8_t *buf, uint32_t len)
+uint8_t real_dash_parse_44(can_frame_t *msg, uint8_t *buf, uint32_t len)
 {
 	uint8_t i;
 	uint32_t crc = 0;

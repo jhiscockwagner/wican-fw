@@ -17,6 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
+#include "led_ws2812.h"
 #include <inttypes.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -32,7 +33,7 @@
 #include "esp_timer.h"
 #include "comm_server.h"
 #include "lwip/sockets.h"
-#include "driver/twai.h"
+#include "can.h"
 #include "ver.h"
 #include "types.h"
 #include "config_server.h"
@@ -61,9 +62,11 @@
 
 #define TAG 		__func__
 
+#ifndef LED_WS2812_GPIO
 #define GPIO_OUTPUT_PIN_SEL  ((1ULL<<CONNECTED_LED_GPIO_NUM) | (1ULL<<ACTIVE_LED_GPIO_NUM) | (1ULL<<PWR_LED_GPIO_NUM))
 #define BLE_EN_PIN_SEL		(1ULL<<BLE_EN_PIN_NUM)
 #define BLE_Enabled()		(!gpio_get_level(BLE_EN_PIN_NUM))
+#endif
 
 static QueueHandle_t xMsg_Tx_Queue, xMsg_Rx_Queue, xmsg_ws_tx_queue, xmsg_ble_tx_queue, xmsg_uart_tx_queue, xmsg_obd_rx_queue, xmsg_mqtt_rx_queue;
 static xdev_buffer ucTCP_RX_Buffer;
@@ -83,7 +86,7 @@ static char firmware_version[10];
 // Wrapper so we can provide a function pointer for network readiness
 static bool dbg_net_ready(void) { return wifi_network_is_connected(); }
 
-static void log_can_to_mqtt(twai_message_t *frame, uint8_t type)
+static void log_can_to_mqtt(can_frame_t *frame, uint8_t type)
 {
 	static mqtt_can_message_t mqtt_msg;
 
@@ -114,7 +117,7 @@ static void process_led(bool state)
 
 	if(!can_is_enabled())
 	{
-		gpio_set_level(ACTIVE_LED_GPIO_NUM, 1);
+		board_led_set(ACTIVE_LED_GPIO_NUM, 1);
 		current_state = 0;
 		last_change = esp_timer_get_time();
 	}
@@ -134,11 +137,11 @@ static void process_led(bool state)
 	}
 	if(state == 1)
 	{
-		gpio_set_level(ACTIVE_LED_GPIO_NUM, 0);
+		board_led_set(ACTIVE_LED_GPIO_NUM, 0);
 	}
 	else
 	{
-		gpio_set_level(ACTIVE_LED_GPIO_NUM, 1);
+		board_led_set(ACTIVE_LED_GPIO_NUM, 1);
 	}
 }
 
@@ -168,7 +171,7 @@ static void can_tx_task(void *pvParameters)
 {
 	while(1)
 	{
-		twai_message_t tx_msg;
+		can_frame_t tx_msg;
 
 		memset(ucTCP_RX_Buffer.ucElement,0, DEV_BUFFER_LENGTH);
 		xQueueReceive(xMsg_Rx_Queue, &ucTCP_RX_Buffer, portMAX_DELAY);
@@ -244,7 +247,7 @@ static void can_rx_task(void *pvParameters)
 //	time_old = esp_timer_get_time();
 	while(1)
 	{
-        static twai_message_t rx_msg;
+        static can_frame_t rx_msg;
 //        esp_err_t ret = 0xFF;
 
 
@@ -373,6 +376,9 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
+#ifdef LED_WS2812_GPIO
+    led_ws2812_init();
+#else
     gpio_config_t io_conf = {};
     //disable interrupt
     io_conf.intr_type = GPIO_INTR_DISABLE;
@@ -387,19 +393,23 @@ void app_main(void)
     //configure GPIO with the given settings
     gpio_config(&io_conf);
 
-	gpio_set_level(CONNECTED_LED_GPIO_NUM, 1);
-	gpio_set_level(ACTIVE_LED_GPIO_NUM, 1);
+#endif
 
+	board_led_set(CONNECTED_LED_GPIO_NUM, 1);
+	board_led_set(ACTIVE_LED_GPIO_NUM, 1);
+
+#ifdef CAN_STDBY_GPIO_NUM
     gpio_reset_pin(CAN_STDBY_GPIO_NUM);
     gpio_set_direction(CAN_STDBY_GPIO_NUM, GPIO_MODE_OUTPUT);
     gpio_set_level(CAN_STDBY_GPIO_NUM, 1);
+#endif
 
     xMsg_Rx_Queue = xQueueCreate(16, sizeof( xdev_buffer) );
     xMsg_Tx_Queue = xQueueCreate(16, sizeof( xdev_buffer) );
     xmsg_ws_tx_queue = xQueueCreate(8, sizeof( xdev_buffer) );
 
 	esp_ota_mark_app_valid_cancel_rollback();
-//    xmsg_obd_rx_queue = xQueueCreate(100, sizeof( twai_message_t) );
+//    xmsg_obd_rx_queue = xQueueCreate(100, sizeof( can_frame_t) );
 
     ESP_ERROR_CHECK(esp_read_mac(derived_mac_addr, ESP_MAC_WIFI_SOFTAP));
     sprintf((char *)ble_uid,"WiC_%02x%02x%02x%02x%02x%02x",
@@ -462,7 +472,7 @@ void app_main(void)
 //		can_init(CAN_500K);
 		can_set_bitrate(can_datarate);
 		can_enable();
-		xmsg_obd_rx_queue = xQueueCreate(32, sizeof( twai_message_t) );
+		xmsg_obd_rx_queue = xQueueCreate(32, sizeof( can_frame_t) );
 		
 		if(config_server_mqtt_en_config() && config_server_mqtt_elm327_log())
 		{
@@ -478,7 +488,7 @@ void app_main(void)
 	{
 		can_set_bitrate(can_datarate);
 		can_enable();
-		xmsg_obd_rx_queue = xQueueCreate(32, sizeof( twai_message_t) );
+		xmsg_obd_rx_queue = xQueueCreate(32, sizeof( can_frame_t) );
 		
 		elm327_init(&autopid_parser, &xmsg_obd_rx_queue, NULL);
 		autopid_init((char*)&uid[0]);
@@ -493,7 +503,7 @@ void app_main(void)
 	}
 //	else if(protocol == MQTT)
 //	{
-//		xmsg_mqtt_rx_queue = xQueueCreate(100, sizeof( twai_message_t) );
+//		xmsg_mqtt_rx_queue = xQueueCreate(100, sizeof( can_frame_t) );
 //		can_init(CAN_500K);
 //		can_enable();
 //
@@ -552,7 +562,12 @@ void app_main(void)
 		sprintf(hardware_version, "WiCAN-%s", HARDWARE_VERSION);
 		ESP_LOGI(TAG, "Hardware version: %s", hardware_version);
 
-        if(strstr(running_app_info.project_name, "usb") != 0)
+        if(strstr(running_app_info.project_name, "weact_c5") != 0)
+        {
+        	project_hardware_rev = WICAN_WEACT_C5_CANFD;
+        	ESP_LOGI(TAG, "project_hardware_rev: WeAct ESP32-C5 CAN-FD");
+        }
+        else if(strstr(running_app_info.project_name, "usb") != 0)
         {
         	project_hardware_rev = WICAN_USB_V100;
         	ESP_LOGI(TAG, "project_hardware_rev: USB");
@@ -605,7 +620,7 @@ void app_main(void)
     	sleep_mode_init(0, 13.1f);
     }
 
-    gpio_set_level(PWR_LED_GPIO_NUM, 1);
+    board_led_set(PWR_LED_GPIO_NUM, 1);
     
 
 	// xEventTask = xEventGroupCreate();

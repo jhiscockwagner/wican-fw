@@ -25,7 +25,7 @@
 #include "esp_log.h"
 #include <stdio.h>
 #include <string.h>
-#include "driver/twai.h"
+#include "can.h"
 #include "esp_timer.h"
 #include "esp_system.h" 
 #include "lwip/sockets.h"
@@ -588,7 +588,7 @@ static void merge_response_frames(uint8_t* data, uint32_t length, uint8_t* merge
 
 esp_err_t autopid_find_standard_pid(uint8_t protocol, char *available_pids, uint32_t available_pids_size) 
 {
-    twai_message_t frame;
+    can_frame_t frame;
     response_t *response = NULL;
     uint32_t supported_pids = 0;
     cJSON *root = cJSON_CreateObject();
@@ -1425,7 +1425,7 @@ static void send_commands(char *commands, uint32_t delay_ms)
 {
     char *cmd_start = commands;
     char *cmd_end;
-    twai_message_t tx_msg;
+    can_frame_t tx_msg;
     
     while ((cmd_end = strchr(cmd_start, '\r')) != NULL) 
     {
@@ -1651,7 +1651,7 @@ static void autopid_task(void *pvParameters)
 
                     if(curr_pid->cmd != NULL && strlen(curr_pid->cmd) > 0) 
                     {
-                        twai_message_t tx_msg;
+                        can_frame_t tx_msg;
 
                         if(curr_pid->pid_type == PID_CUSTOM || curr_pid->pid_type == PID_SPECIFIC) 
                         {

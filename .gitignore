@@ -82,3 +82,9 @@ tools/wican-log-viewer/*.pdb
 tools/wican-log-viewer/*.dll
 tools/wican-log-viewer/*.exe
 
+build_c3/
+build_c5/
+sdkconfig.weact_c5
+sdkconfig.weact_c5.old
+wican-weact-c5-merged.bin
+web-flasher/*.bin

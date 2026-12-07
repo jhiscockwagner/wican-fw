@@ -22,9 +22,12 @@
 #ifndef realdash_h
 #define realdash_h
 
+#include <stdint.h>
+#include "can.h"
 
-uint8_t real_dash_set_66(twai_message_t *msg, uint8_t *buf);
-uint8_t real_dash_parse_66(twai_message_t *msg, uint8_t *buf);
-uint8_t real_dash_parse_44(twai_message_t *msg, uint8_t *buf, uint32_t len);
+
+uint8_t real_dash_set_66(can_frame_t *msg, uint8_t *buf);
+uint8_t real_dash_parse_66(can_frame_t *msg, uint8_t *buf);
+uint8_t real_dash_parse_44(can_frame_t *msg, uint8_t *buf, uint32_t len);
 
 #endif

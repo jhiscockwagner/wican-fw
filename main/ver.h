@@ -26,6 +26,8 @@
 // #define WICAN_V210				1
 // #define WICAN_V300				2
 // #define WICAN_USB_V100			3
+// #define WICAN_PRO				4
+// #define WICAN_WEACT_C5_CANFD		5	(WeAct ESP32-C5 CAN-FD DevBoard, set via CMake, see /CMakeLists.txt)
 
 extern uint8_t project_hardware_rev;
 

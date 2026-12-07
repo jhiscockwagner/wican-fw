@@ -30,7 +30,7 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include <string.h>
-#include "driver/twai.h"
+#include "can.h"
 #include "slcan.h"
 #include "can.h"
 #include "std_pid.h"
@@ -61,7 +61,7 @@ const char *identify = "OBDLink MX";
 
 
 void (*elm327_response)(char*, uint32_t, QueueHandle_t *q);
-void (*elm327_can_log)(twai_message_t* frame, uint8_t type);
+void (*elm327_can_log)(can_frame_t* frame, uint8_t type);
 // The fields are ordered this way so the data can be tightly packed.
 // See elm327_set_default_config for a more readable ordering.
 typedef struct __xelm327_config
@@ -612,7 +612,7 @@ uint32_t elm327_get_identifier(void)
 			case '8':
 				// The TWAI api isn't clear if it handles masking the header
 				// So to be safe we mask it ourselves
-				return elm327_config.header & TWAI_STD_ID_MASK;
+				return elm327_config.header & CAN_STD_ID_MASK;
 			case '7':
 			case '9':
 				return (elm327_config.priority_bits << 24) | elm327_config.header;
@@ -631,7 +631,7 @@ uint32_t elm327_get_identifier(void)
  * default filter. Based on the commands sent by Carscanner it seems like the CP
  * priority bits do not change the default filter.
  */
-static uint8_t elm327_should_receive(twai_message_t *rx_frame)
+static uint8_t elm327_should_receive(can_frame_t *rx_frame)
 {
 	uint32_t identifier = rx_frame->identifier;
 	if(elm327_config.rx_address_is_set)
@@ -651,9 +651,9 @@ static uint8_t elm327_should_receive(twai_message_t *rx_frame)
 	}
 }
 
-static void elm327_send_flow_control_frame(twai_message_t *first_frame)
+static void elm327_send_flow_control_frame(can_frame_t *first_frame)
 {
-	twai_message_t txframe;
+	can_frame_t txframe;
 	uint8_t source_ecu;
 
 	// Use the same size id as the first frame
@@ -694,7 +694,7 @@ static void elm327_send_flow_control_frame(twai_message_t *first_frame)
 		else
 		{
 			// fc_mode 1: use the configured header
-			txframe.identifier = elm327_config.fc_header & TWAI_STD_ID_MASK;;
+			txframe.identifier = elm327_config.fc_header & CAN_STD_ID_MASK;;
 		}
 	}
 
@@ -744,7 +744,7 @@ static void elm327_send_flow_control_frame(twai_message_t *first_frame)
 
 static int8_t elm327_request(char *cmd, char *rsp, QueueHandle_t *queue)
 {
-	twai_message_t txframe;
+	can_frame_t txframe;
 	uint8_t cmd_data_length;
 
 	ESP_LOGI(TAG, "PID req, cmd_buffer: %s", cmd);
@@ -766,7 +766,7 @@ static int8_t elm327_request(char *cmd, char *rsp, QueueHandle_t *queue)
 		return 0;
 	}
 
-	twai_message_t rx_frame;
+	can_frame_t rx_frame;
 
 	txframe.identifier = elm327_get_identifier();
 	txframe.extd = elm327_config.protocol == '7' || elm327_config.protocol == '9';
@@ -827,7 +827,7 @@ static int8_t elm327_request(char *cmd, char *rsp, QueueHandle_t *queue)
 	// }
 	// else
 	// {
-	// 	ESP_LOGI(TAG, "sending %08X", txframe.identifier&TWAI_EXTD_ID_MASK);
+	// 	ESP_LOGI(TAG, "sending %08X", txframe.identifier&CAN_EXTD_ID_MASK);
 	// }
 	// ESP_LOG_BUFFER_HEX(TAG, txframe.data, 8);
 	if( elm327_can_log != NULL)
@@ -860,7 +860,7 @@ static int8_t elm327_request(char *cmd, char *rsp, QueueHandle_t *queue)
 			// }
 			// else
 			// {
-			// 	ESP_LOGI(TAG, "received %08X %02X", rx_frame.identifier&TWAI_EXTD_ID_MASK,rx_frame.data[0]);
+			// 	ESP_LOGI(TAG, "received %08X %02X", rx_frame.identifier&CAN_EXTD_ID_MASK,rx_frame.data[0]);
 			// }
 
 			if(elm327_should_receive(&rx_frame))
@@ -934,7 +934,7 @@ static int8_t elm327_request(char *cmd, char *rsp, QueueHandle_t *queue)
 					}
 					else
 					{
-						sprintf((char*)rsp, "%08lX", rx_frame.identifier&TWAI_EXTD_ID_MASK);
+						sprintf((char*)rsp, "%08lX", rx_frame.identifier&CAN_EXTD_ID_MASK);
 					}
 					if(elm327_config.space_print)
 					{
@@ -1049,7 +1049,7 @@ void elm327_unlock(void)
 	xSemaphoreGive(elm327_mutex);
 }
 
-int8_t elm327_process_cmd(uint8_t *buf, uint8_t len, twai_message_t *frame, QueueHandle_t *q)
+int8_t elm327_process_cmd(uint8_t *buf, uint8_t len, can_frame_t *frame, QueueHandle_t *q)
 {
 	// Because the cmd_buffer and cmd_len are static they keep their value
 	// across multiple calls. So if a buf is an incomplete command the next
@@ -1179,7 +1179,7 @@ uint8_t elm327_ready_to_receive(void)
 }
 
 
-void elm327_init(void (*send_to_host)(char*, uint32_t, QueueHandle_t *q), QueueHandle_t *rx_queue, void (*can_log)(twai_message_t* frame, uint8_t type))
+void elm327_init(void (*send_to_host)(char*, uint32_t, QueueHandle_t *q), QueueHandle_t *rx_queue, void (*can_log)(can_frame_t* frame, uint8_t type))
 {
 	elm327_mutex = xSemaphoreCreateMutex();
 	elm327_event_group = xEventGroupCreate();

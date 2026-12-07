@@ -31,7 +31,7 @@
 #include <string.h>
 #include "comm_server.h"
 #include "lwip/sockets.h"
-#include "driver/twai.h"
+#include "can.h"
 #include "types.h"
 #include "esp_timer.h"
 #include "config_server.h"
@@ -58,6 +58,7 @@
 #include "ver.h"
 #include "math.h"
 #include "dev_status.h"
+#include "hw_config.h"
 
 #define TAG 			  __func__
 
@@ -225,6 +226,16 @@ static void calibration_init(void)
 
 void oneshot_adc_init(void)
 {
+#ifdef VIN_ADC_GPIO
+    // The ADC channel of a GPIO differs between chips, look it up instead of hard coding it
+    {
+        adc_unit_t unit;
+        adc_channel_t chan;
+        ESP_ERROR_CHECK(adc_oneshot_io_to_channel(VIN_ADC_GPIO, &unit, &chan));
+        ESP_ERROR_CHECK(unit == ADC_UNIT ? ESP_OK : ESP_ERR_INVALID_ARG);
+        voltage_adc_ch = chan;
+    }
+#endif
     // Initialize ADC
     adc_oneshot_unit_init_cfg_t init_config = {
         .unit_id = ADC_UNIT,
@@ -310,6 +321,12 @@ esp_err_t read_ss_adc_voltage(float *voltage_out)
     	{
     		volt_rounded = (avg_voltage*106.49f)/(6.49f*1000.0f);
     	}
+#ifdef VIN_DIVIDER
+    	else if(project_hardware_rev == WICAN_WEACT_C5_CANFD)
+    	{
+    		volt_rounded = (avg_voltage*VIN_DIVIDER)/1000.0f;
+    	}
+#endif
 
         volt_rounded = roundf(volt_rounded * 10.0f) / 10.0f;
         *voltage_out = volt_rounded;
@@ -368,7 +385,10 @@ static void adc_task(void *pvParameters)
 			continue;
 		}
     	
-    	battery_voltage += 0.2;
+    	if(project_hardware_rev != WICAN_WEACT_C5_CANFD)
+    	{
+    		battery_voltage += 0.2;	// V300/USB hardware offset, not applicable to the WeAct board
+    	}
     	if(project_hardware_rev == WICAN_V210)
     	{
     		battery_voltage = -1;
@@ -518,6 +538,11 @@ int8_t sleep_mode_get_voltage(float *val)
 int8_t sleep_mode_init(uint8_t enable, float sleep_volt)
 {
 	enable_sleep = enable;
+	if(project_hardware_rev == WICAN_WEACT_C5_CANFD)
+	{
+		// No wake-up circuit / power switching on this board: voltage monitoring only, never sleep
+		enable_sleep = 0;
+	}
 	sleep_voltage = sleep_volt;
 	ESP_LOGW(TAG, "sleep_volt: %2.2f", sleep_volt);
 	s_mqtt_event_group = xEventGroupCreate();

@@ -29,6 +29,10 @@ We recommend WiCAN PRO over the original WiCAN: it reads more vehicles, and it i
 
 [Read the WiCAN PRO manual](https://docs.meatpi.com/wican-pro/)
 
+## WeAct ESP32-C5 CAN-FD DevBoard V1 (community port)
+
+Branch `weact-esp32c5-canfd` adds a build target for the [WeAct Studio CAN-FD DevBoard V1](https://github.com/WeActStudio/WeActStudio.CANFDDevBoardV1_ESP32C5) (ESP32-C5-WROOM-1, on-chip TWAI-FD controller + SIT1051A transceiver). The default ESP32-C3 build is unchanged; select the board with `-DWICAN_BOARD=weact_esp32c5_canfd` or run `tools/weact_c5/build.sh`. Classic CAN works with SLCAN, GVRET/SavvyCAN, RealDash, ELM327, MQTT and AutoPID; the CAN-FD fields are carried by the driver and frame type but the protocols stay classic for now. Build, flashing and first-boot checks: [docs/WEACT_ESP32C5_DEPLOY.md](docs/WEACT_ESP32C5_DEPLOY.md).
+
 ## ESPNetLink
 
 ![ESPNetLink](https://github.com/user-attachments/assets/5314bd88-768f-4e8c-8eea-dd2ed4649283)

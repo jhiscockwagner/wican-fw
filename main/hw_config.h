@@ -21,6 +21,11 @@
 
 #include "esp_err.h"
 
+/* Virtual LED ids used on boards that have a single addressable LED */
+#define LED_VIRT_CONNECTED			0x40
+#define LED_VIRT_ACTIVE				0x41
+#define LED_VIRT_PWR				0x42
+
 #if HARDWARE_VER == WICAN_PRO
 #define FS_MOUNT_POINT              "/fatfs"
 #define TX_GPIO_NUM             	2
@@ -44,6 +49,27 @@
 
 #define BUTTON_GPIO_NUM			    8
 #define IMU_INT_GPIO_NUM			3
+
+#elif HARDWARE_VER == WICAN_WEACT_C5_CANFD
+/*
+ * WeAct Studio CAN-FD DevBoard V1 (ESP32-C5-WROOM-1)
+ *  - on-chip TWAI-FD controller + SIT1051A transceiver (STB hard-wired low,
+ *    always in normal mode: no standby GPIO, CAN_STDBY_GPIO_NUM is NOT defined)
+ *  - single WS2812 status LED, user button on the BOOT strap pin
+ *  - GPIO13/14 are the native USB-Serial/JTAG pins, GPIO23/24 CAN, do not reuse
+ */
+#define FS_MOUNT_POINT              "/littlefs"
+#define TX_GPIO_NUM             	23
+#define RX_GPIO_NUM             	24
+#define LED_WS2812_GPIO				27
+#define BUTTON_GPIO_NUM				28		// BOOT strap pin, active low
+#define VIN_ADC_GPIO				1		// 5.1k/51k/5.1k divider
+#define VIN_DIVIDER					12.0f
+/* The three WiCAN status LEDs are virtual on this board and are rendered as
+ * colours of the single WS2812 pixel (see led_ws2812.c). No BLE-enable pin. */
+#define CONNECTED_LED_GPIO_NUM		LED_VIRT_CONNECTED
+#define ACTIVE_LED_GPIO_NUM			LED_VIRT_ACTIVE
+#define PWR_LED_GPIO_NUM			LED_VIRT_PWR
 
 #else
 

@@ -29,7 +29,7 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include <string.h>
-#include "driver/twai.h"
+#include "can.h"
 #include "esp_timer.h"
 #include "lwip/sockets.h"
 #include "lwip/sys.h"
@@ -120,7 +120,7 @@ void gvert_setup(EEPROMSettings *settings)
 	}
 }
 
-void gvret_parse(uint8_t *buf, uint8_t len, twai_message_t *frame, QueueHandle_t *q)
+void gvret_parse(uint8_t *buf, uint8_t len, can_frame_t *frame, QueueHandle_t *q)
 {
 	static uint8_t state = IDLE;
 	static uint16_t step = 0;
@@ -662,7 +662,7 @@ void gvret_parse(uint8_t *buf, uint8_t len, twai_message_t *frame, QueueHandle_t
     }
 }
 
-int8_t gvret_parse_can_frame(uint8_t *buf, twai_message_t *frame)
+int8_t gvret_parse_can_frame(uint8_t *buf, can_frame_t *frame)
 {
 	uint8_t length = 0;
     if (frame->extd)

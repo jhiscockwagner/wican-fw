@@ -31,7 +31,7 @@
 #include "esp_timer.h"
 #include "esp_log.h"
 #include <string.h>
-#include "driver/twai.h"
+#include "can.h"
 #include "slcan.h"
 #include "can.h"
 
@@ -62,7 +62,7 @@ static uint16_t slcan_get_time(void)
 	return pdTICKS_TO_MS(xTaskGetTickCount())%60000;
 }
 
-int8_t slcan_parse_frame(uint8_t *buf, twai_message_t *frame)
+int8_t slcan_parse_frame(uint8_t *buf, can_frame_t *frame)
 {
     uint8_t i = 0, j = 0;
 
@@ -150,7 +150,7 @@ static uint8_t ascii_to_num(uint8_t a)
 	return x;
 }
 
-static uint8_t slcan_set_frame(uint8_t byte, twai_message_t *frame, uint8_t msg_type)
+static uint8_t slcan_set_frame(uint8_t byte, can_frame_t *frame, uint8_t msg_type)
 {
 	static uint8_t index = 0;
 	static uint8_t id[8] = {0,0,0,0,0,0,0,0};
@@ -236,9 +236,9 @@ static uint8_t slcan_set_frame(uint8_t byte, twai_message_t *frame, uint8_t msg_
 	return 0;
 }
 
-char* slcan_parse_str(uint8_t *buf, uint8_t len, twai_message_t *frame, QueueHandle_t *q)
+char* slcan_parse_str(uint8_t *buf, uint8_t len, can_frame_t *frame, QueueHandle_t *q)
 {
-//	twai_message_t frame;
+//	can_frame_t frame;
 	uint8_t i;
 	static uint8_t state = SL_HEADER;
 	static uint8_t cmd = SL_NONE;

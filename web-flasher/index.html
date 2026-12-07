@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WiCAN web flasher - WeAct ESP32-C5 CAN-FD DevBoard V1</title>
+  <!-- Pinned: 10.5.2 is the first version series that ships the ESP32-C5 stub loader -->
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    code { background: #eee; padding: 0.1em 0.3em; border-radius: 3px; }
+    @media (prefers-color-scheme: dark) { body { background: #16181c; color: #e6e6e6; } code { background: #2a2d33; } }
+  </style>
+</head>
+<body>
+  <h1>WiCAN firmware for the WeAct ESP32-C5 CAN-FD DevBoard V1</h1>
+  <p>Flashes the merged firmware image (bootloader, partition table and app) at offset <code>0x0</code>.</p>
+  <ol>
+    <li>Use Chrome or Edge (Web Serial is required) on desktop.</li>
+    <li>Connect the board with a USB-C data cable.</li>
+    <li>If no serial port shows up: hold <b>BOOT</b> (GPIO28), tap <b>RESET</b>, release <b>BOOT</b>.</li>
+    <li>Click the button below and pick the <i>USB JTAG/serial debug unit</i> port.</li>
+  </ol>
+  <p>
+    <esp-web-install-button manifest="manifest.json">
+      <span slot="unsupported">Your browser does not support Web Serial. Use Chrome or Edge on desktop.</span>
+      <span slot="not-allowed">Web Serial needs HTTPS (or localhost). Open this page from GitHub Pages.</span>
+    </esp-web-install-button>
+  </p>
+  <p>
+    Fallback: <a href="https://espressif.github.io/esptool-js/">Espressif esptool-js</a> - select the same
+    <code>wican-weact-c5-merged.bin</code>, flash address <code>0x0</code>.
+  </p>
+  <p>The first erase is recommended (tick "Erase device") so that no stale NVS settings are left over.</p>
+  <p>Documentation: <a href="../docs/WEACT_ESP32C5_DEPLOY.md">docs/WEACT_ESP32C5_DEPLOY.md</a></p>
+</body>
+</html>

@@ -20,7 +20,7 @@
 
 #ifndef SLCAN_h
 #define SLCAN_h
-#include "driver/twai.h"
+#include "can.h"
 
 // maximum rx buffer len: extended CAN frame with timestamp
 #define SL_OPEN			0
@@ -69,7 +69,7 @@ typedef struct _sl_message
 }sl_message_t;
 
 void slcan_init(void (*send_to_host)(char*, uint32_t, QueueHandle_t *q));
-char* slcan_parse_str(uint8_t *buf, uint8_t len, twai_message_t *frame, QueueHandle_t *q);
-int8_t slcan_parse_frame(uint8_t *buf, twai_message_t *frame);
+char* slcan_parse_str(uint8_t *buf, uint8_t len, can_frame_t *frame, QueueHandle_t *q);
+int8_t slcan_parse_frame(uint8_t *buf, can_frame_t *frame);
 
 #endif

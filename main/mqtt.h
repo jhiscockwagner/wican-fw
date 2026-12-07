@@ -21,7 +21,7 @@
 #ifndef MQTT_h
 #define MQTT_h
 
-#include "driver/twai.h"
+#include "can.h"
 #include "elm327.h"
 
 #define MQTT_CAN        0x00
@@ -31,7 +31,7 @@
 typedef struct
 {
     uint8_t type;
-    twai_message_t frame;
+    can_frame_t frame;
 }mqtt_can_message_t;
 
 void mqtt_init(char* id, uint8_t connected_led, QueueHandle_t *xtx_queue);

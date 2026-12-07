@@ -109,7 +109,7 @@ void wc_uart_init(QueueHandle_t *xTXp_Queue, QueueHandle_t *xRXp_Queue, uint8_t 
         .parity = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1,
         .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
-        .source_clk = UART_SCLK_APB,
+        .source_clk = UART_SCLK_DEFAULT,	// == UART_SCLK_APB on ESP32-C3
     };
     xuart_tx_queue = xTXp_Queue;
 	xuart_rx_queue = xRXp_Queue;

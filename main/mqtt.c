@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "led_ws2812.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include  "freertos/queue.h"
@@ -32,7 +33,7 @@
 #include <string.h>
 #include "comm_server.h"
 #include "lwip/sockets.h"
-#include "driver/twai.h"
+#include "can.h"
 #include "types.h"
 #include "config_server.h"
 #include "realdash.h"
@@ -119,7 +120,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             }
 			
             esp_mqtt_client_subscribe(client, mqtt_cmd_topic, 0);
-			gpio_set_level(mqtt_led, 0);
+			board_led_set(mqtt_led, 0);
 			esp_mqtt_client_publish(client, mqtt_status_topic, "{\"status\": \"online\"}", 0, 0, 1);
 
             xEventGroupSetBits(s_mqtt_event_group, MQTT_CONNECTED_BIT);
@@ -127,7 +128,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 		case MQTT_EVENT_DISCONNECTED:
 			ESP_LOGI(TAG, "MQTT_EVENT_DISCONNECTED");
 			xEventGroupClearBits(s_mqtt_event_group, MQTT_CONNECTED_BIT);
-			gpio_set_level(mqtt_led, 1);
+			board_led_set(mqtt_led, 1);
 	//        esp_mqtt_client_stop(client);
 			break;
 
@@ -173,7 +174,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 
 static void mqtt_parse_data(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
 {
-    twai_message_t can_frame;
+    can_frame_t can_frame;
     cJSON *root = NULL;
     cJSON *frame = NULL;
     esp_mqtt_event_handle_t event = event_data;
@@ -242,7 +243,7 @@ static void mqtt_parse_data(void *handler_args, esp_event_base_t base, int32_t e
                 goto end;
             }
 
-            can_frame.identifier = cJSON_IsTrue(frame_extd) ? (frame_id->valueint & TWAI_EXTD_ID_MASK) : (frame_id->valueint & TWAI_STD_ID_MASK);
+            can_frame.identifier = cJSON_IsTrue(frame_extd) ? (frame_id->valueint & CAN_EXTD_ID_MASK) : (frame_id->valueint & CAN_STD_ID_MASK);
             can_frame.data_length_code = (frame_dlc->valueint > 8) ? 8 : frame_dlc->valueint;
             can_frame.extd = cJSON_IsTrue(frame_extd) ? 1 : 0;
             can_frame.rtr = cJSON_IsTrue(frame_rtr) ? 1 : 0;

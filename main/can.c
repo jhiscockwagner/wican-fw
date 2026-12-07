@@ -31,8 +31,8 @@
 #include <string.h>
 #include "comm_server.h"
 #include "lwip/sockets.h"
-#include "driver/twai.h"
 #include "can.h"
+#include "can_backend.h"
 #include "hw_config.h"
 
 static EventGroupHandle_t s_can_event_group = NULL;
@@ -45,18 +45,9 @@ enum bus_state
     ON_BUS = 1,
 	END_BUS
 };
-static const twai_timing_config_t twai_timing_config[] = {
-	{.brp = 800, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 400, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 200, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 128, .tseg_1 = 16, .tseg_2 = 8, .sjw = 3, .triple_sampling = false},
-	{.brp = 80, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 40, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 32, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 16, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 8, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false},
-	{.brp = 4, .tseg_1 = 16, .tseg_2 = 8, .sjw = 3, .triple_sampling = false},
-	{.brp = 4, .tseg_1 = 15, .tseg_2 = 4, .sjw = 3, .triple_sampling = false}
+/* Nominal bitrates in bit/s, indexed by CAN_5K ... CAN_1000K (CAN_AUTO falls back to 500k) */
+static const uint32_t can_bitrate_bps[] = {
+	5000, 10000, 20000, 25000, 50000, 100000, 125000, 250000, 500000, 800000, 1000000, 500000
 };
 
 //static EventGroupHandle_t s_can_event_group;
@@ -68,20 +59,7 @@ static uint8_t datarate = CAN_500K;
 //static uint8_t bus_state = OFF_BUS;
 // static uint32_t mask = 0xFFFFFFFF;
 // static uint32_t filter = 0;
-static can_cfg_t can_cfg = {.bus_state = END_BUS, .auto_bitrate = 0, .mask = 0xFFFFFFFF, .filter = 0};
-
-#define TWAI_CONFIG(tx_io_num, rx_io_num, op_mode) {.mode = op_mode, .tx_io = tx_io_num, .rx_io = rx_io_num,        \
-                                                                    .clkout_io = TWAI_IO_UNUSED, .bus_off_io = TWAI_IO_UNUSED,      \
-                                                                    .tx_queue_len = 100, .rx_queue_len = 100,                           \
-                                                                    .alerts_enabled = TWAI_ALERT_NONE,  .clkout_divider = 0,        \
-                                                                    .intr_flags = ESP_INTR_FLAG_LEVEL1}
-
-
-static const twai_general_config_t g_config_normal = TWAI_GENERAL_CONFIG_DEFAULT(TX_GPIO_NUM, RX_GPIO_NUM, TWAI_MODE_NORMAL);
-static const twai_general_config_t g_config_silent = TWAI_GENERAL_CONFIG_DEFAULT(TX_GPIO_NUM, RX_GPIO_NUM, TWAI_MODE_LISTEN_ONLY);
-//static const twai_general_config_t g_config_no_ack = TWAI_GENERAL_CONFIG_DEFAULT(TX_GPIO_NUM, RX_GPIO_NUM, TWAI_MODE_NO_ACK);
-
-static twai_filter_config_t f_config = TWAI_FILTER_CONFIG_ACCEPT_ALL();
+static can_cfg_t can_cfg = {.bus_state = END_BUS, .auto_bitrate = 0, .auto_tx = 1, .mask = 0xFFFFFFFF, .filter = 0};
 
 //block tx/rx
 void can_block(void)
@@ -121,28 +99,22 @@ void can_enable(void)
 		return;
 	}
 	
-	twai_timing_config_t *t_config;
-	t_config = (twai_timing_config_t *)&twai_timing_config[datarate];
+	can_backend_cfg_t bcfg = {
+		.bitrate_idx = datarate,
+		.bitrate_bps = can_bitrate_bps[datarate],
+		.silent = can_cfg.silent,
+		.loopback = can_cfg.loopback,
+		.auto_tx = can_cfg.auto_tx,
+		.filter = can_cfg.filter,
+		.mask = can_cfg.mask,
+	};
 
-	f_config.acceptance_code = can_cfg.filter;
-	f_config.acceptance_mask = can_cfg.mask;
-	f_config.single_filter = 1;
-
-	if(can_cfg.silent)
-	{
-		ESP_ERROR_CHECK(twai_driver_install(&g_config_silent, (const twai_timing_config_t *)t_config, &f_config));
-	}
-	else
-	{
-//		ESP_LOGW(TAG, "start normal mode");
-		ESP_ERROR_CHECK(twai_driver_install(&g_config_normal, (const twai_timing_config_t *)t_config, &f_config));
-	}
-
-	ESP_ERROR_CHECK(twai_start());
-	twai_clear_receive_queue();
+	ESP_ERROR_CHECK(can_backend_start(&bcfg));
 	can_unblock();
 	can_cfg.bus_state = ON_BUS;
+#ifdef CAN_STDBY_GPIO_NUM
 	gpio_set_level(CAN_STDBY_GPIO_NUM, 0);
+#endif
 }
 
 void can_disable(void)
@@ -153,10 +125,11 @@ void can_disable(void)
 	}
 	else if(can_cfg.bus_state == ON_BUS)
 	{
+#ifdef CAN_STDBY_GPIO_NUM
 		gpio_set_level(CAN_STDBY_GPIO_NUM, 1);
+#endif
 		can_block();
-		twai_stop();
-		twai_driver_uninstall();
+		can_backend_stop();
 		can_cfg.bus_state = OFF_BUS;
 	}
 }
@@ -191,7 +164,7 @@ void can_set_auto_retransmit(uint8_t flag)
 		return;
 	}
 
-//	auto_retransmit = flag;
+	can_cfg.auto_tx = flag;
 }
 
 void can_set_filter(uint32_t f)
@@ -270,7 +243,7 @@ void can_init(uint8_t bitrate)
 }
 
 
-esp_err_t can_receive(twai_message_t *message, TickType_t ticks_to_wait)
+esp_err_t can_receive(can_frame_t *message, TickType_t ticks_to_wait)
 {
 	esp_err_t ret;
 	static uint32_t rx_error;
@@ -327,11 +300,11 @@ esp_err_t can_receive(twai_message_t *message, TickType_t ticks_to_wait)
 	// }
 	// else
 	{
-		return twai_receive(message, ticks_to_wait);
+		return can_backend_receive(message, ticks_to_wait);
 	}
 }
 
-esp_err_t can_send(twai_message_t *message, TickType_t ticks_to_wait)
+esp_err_t can_send(can_frame_t *message, TickType_t ticks_to_wait)
 {
 //	xEventGroupWaitBits(s_can_event_group,
 //							CAN_ENABLE_BIT,
@@ -342,7 +315,7 @@ esp_err_t can_send(twai_message_t *message, TickType_t ticks_to_wait)
 
 	if(uxBits & CAN_ENABLE_BIT)
 	{
-		return twai_transmit(message, ticks_to_wait);
+		return can_backend_transmit(message, ticks_to_wait);
 	}
 	else return ESP_ERR_INVALID_STATE;
 }
@@ -362,16 +335,17 @@ void can_flush_rx(void)
 {
     if (can_cfg.bus_state == ON_BUS) 
 	{
-        twai_clear_receive_queue();
+        can_backend_flush_rx();
     }
 }
 
 
 uint32_t can_msgs_to_rx(void)
 {
-	twai_status_info_t status_info;
+	return can_backend_msgs_to_rx();
+}
 
-	twai_get_status_info(&status_info);
-
-	return status_info.msgs_to_rx;
+uint32_t can_get_bitrate_bps(void)
+{
+	return can_bitrate_bps[datarate];
 }

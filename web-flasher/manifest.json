@@ -1,0 +1,13 @@
+{
+  "name": "WiCAN for WeAct ESP32-C5 CAN-FD DevBoard V1",
+  "version": "weact-esp32c5-canfd",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C5",
+      "parts": [
+        { "path": "wican-weact-c5-merged.bin", "offset": 0 }
+      ]
+    }
+  ]
+}
