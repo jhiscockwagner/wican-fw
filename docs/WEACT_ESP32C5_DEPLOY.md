@@ -61,7 +61,7 @@ Order matters: **drivers -> Git/Python -> VSCode -> extension -> IDF -> clone ->
 5. Clone the repository and open the folder:
 
    ```bash
-   git clone -b weact-esp32c5-canfd <your fork of wican-fw> wican-fw
+   git clone -b weact-esp32c5-canfd https://github.com/jhiscockwagner/wican-fw wican-fw
    code wican-fw
    ```
 
