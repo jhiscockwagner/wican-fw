@@ -8,6 +8,20 @@ set(requires   esp_timer esp_wifi nvs_flash fatfs vfs driver esp-tls esp_adc esp
 if(IDF_TARGET STREQUAL "esp32c5")
     list(APPEND srcs "can_twai_onchip.c")
     list(APPEND requires esp_driver_twai esp_driver_gpio esp_driver_rmt)
+
+    # sdkconfig.defaults.esp32c5 is only used when sdkconfig is generated. An sdkconfig that already
+    # exists (e.g. created before the defaults were present) wins over it, so catch that early.
+    # (CONFIG_* values are not available yet in the early requirements-expansion pass, hence the guard)
+    if(CONFIG_IDF_TARGET AND (NOT "${CONFIG_PARTITION_TABLE_CUSTOM_FILENAME}" STREQUAL "partitions_weact_esp32c5.csv"
+       OR NOT CONFIG_HTTPD_WS_SUPPORT OR NOT CONFIG_BT_BLE_42_FEATURES_SUPPORTED))
+        message(FATAL_ERROR
+            "The sdkconfig does not contain the WeAct ESP32-C5 settings (sdkconfig.defaults.esp32c5): "
+            "partition table '${CONFIG_PARTITION_TABLE_CUSTOM_FILENAME}', "
+            "HTTPD_WS_SUPPORT=${CONFIG_HTTPD_WS_SUPPORT}, BT_BLE_42_FEATURES_SUPPORTED=${CONFIG_BT_BLE_42_FEATURES_SUPPORTED}. "
+            "It was generated without them. Delete 'sdkconfig', 'sdkconfig.old' and the 'build' folder "
+            "(ESP-IDF: Full Clean), then run 'Set Espressif Device Target' -> esp32c5 again "
+            "(or use tools/weact_c5/build.sh).")
+    endif()
 else()
     list(APPEND srcs "can_twai_legacy.c")
 endif()
