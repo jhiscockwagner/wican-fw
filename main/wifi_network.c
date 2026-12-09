@@ -23,6 +23,7 @@
  #include  "freertos/queue.h"
  #include "freertos/event_groups.h"
  #include "esp_wifi.h"
+ #include "soc/soc_caps.h"
  #include "esp_system.h"
  #include "esp_event.h"
  #include "esp_mac.h"
@@ -400,6 +401,11 @@
      esp_netif_dhcps_start(ap_netif);
  
      ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wifi_config_ap));
+#if SOC_WIFI_SUPPORT_5G
+     // Dual band chips (ESP32-C5) default to 2.4G + 5G, where esp_wifi_set_bandwidth() is rejected with
+     // ESP_ERR_NOT_SUPPORTED. WiCAN's AP and its 192.168.80.x clients stay on 2.4 GHz.
+     ESP_ERROR_CHECK(esp_wifi_set_band_mode(WIFI_BAND_MODE_2G_ONLY));
+#endif
      ESP_ERROR_CHECK(esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW_HT20));
      ESP_ERROR_CHECK(esp_wifi_start());
      xEventGroupSetBits(s_wifi_event_group, WIFI_INIT_BIT);
