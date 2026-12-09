@@ -403,11 +403,15 @@
      ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wifi_config_ap));
 #if SOC_WIFI_SUPPORT_5G
      // Dual band chips (ESP32-C5) default to 2.4G + 5G, where esp_wifi_set_bandwidth() is rejected with
-     // ESP_ERR_NOT_SUPPORTED. WiCAN's AP and its 192.168.80.x clients stay on 2.4 GHz.
+     // ESP_ERR_NOT_SUPPORTED. esp_wifi_set_band_mode() in turn needs Wi-Fi to be started, so on these
+     // chips the order is start -> 2.4 GHz only -> bandwidth. WiCAN's AP stays on 2.4 GHz.
+     ESP_ERROR_CHECK(esp_wifi_start());
      ESP_ERROR_CHECK(esp_wifi_set_band_mode(WIFI_BAND_MODE_2G_ONLY));
-#endif
+     ESP_ERROR_CHECK(esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW_HT20));
+#else
      ESP_ERROR_CHECK(esp_wifi_set_bandwidth(WIFI_IF_AP, WIFI_BW_HT20));
      ESP_ERROR_CHECK(esp_wifi_start());
+#endif
      xEventGroupSetBits(s_wifi_event_group, WIFI_INIT_BIT);
      xEventGroupSetBits(s_wifi_event_group, WIFI_DISCONNECTED_BIT);
      xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECT_IDLE_BIT);
