@@ -57,6 +57,7 @@
 #include "wc_mdns.h"
 #include "hw_config.h"
 #include "dev_status.h"
+#include "oled_display.h"
 #include "debug_logs.h"
 #include "debug_logs_config.h"
 
@@ -397,6 +398,8 @@ void app_main(void)
 
 	board_led_set(CONNECTED_LED_GPIO_NUM, 1);
 	board_led_set(ACTIVE_LED_GPIO_NUM, 1);
+
+	oled_display_init();	// optional SSD1306 status display, own low priority task, no-op on boards without one
 
 #ifdef CAN_STDBY_GPIO_NUM
     gpio_reset_pin(CAN_STDBY_GPIO_NUM);

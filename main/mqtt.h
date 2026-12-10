@@ -37,4 +37,7 @@ typedef struct
 void mqtt_init(char* id, uint8_t connected_led, QueueHandle_t *xtx_queue);
 int mqtt_connected(void);
 void mqtt_publish(char *topic, char *data, int len, int qos, int retain);
+/* Milliseconds since the last successful publish (accepted by the client, or acked for QoS > 0),
+ * -1 if nothing was published since boot. Used by the status display. */
+int64_t mqtt_get_ms_since_last_publish(void);
 #endif

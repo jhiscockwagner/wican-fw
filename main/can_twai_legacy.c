@@ -91,4 +91,33 @@ uint32_t can_backend_msgs_to_rx(void)
 	return status_info.msgs_to_rx;
 }
 
+uint8_t can_backend_get_error_state(void)
+{
+	twai_status_info_t status_info;
+
+	if(twai_get_status_info(&status_info) != ESP_OK)
+	{
+		return CAN_ERR_STATE_UNKNOWN;
+	}
+
+	switch(status_info.state)
+	{
+		case TWAI_STATE_BUS_OFF:
+		case TWAI_STATE_RECOVERING:
+			return CAN_ERR_STATE_BUS_OFF;
+		case TWAI_STATE_RUNNING:
+			if(status_info.tx_error_counter >= 128 || status_info.rx_error_counter >= 128)
+			{
+				return CAN_ERR_STATE_PASSIVE;
+			}
+			if(status_info.tx_error_counter >= 96 || status_info.rx_error_counter >= 96)
+			{
+				return CAN_ERR_STATE_WARNING;
+			}
+			return CAN_ERR_STATE_ACTIVE;
+		default:
+			return CAN_ERR_STATE_UNKNOWN;
+	}
+}
+
 #endif /* !CAN_BACKEND_ONCHIP */

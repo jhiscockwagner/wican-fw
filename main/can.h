@@ -124,4 +124,10 @@ uint8_t can_get_bitrate(void);
 uint32_t can_msgs_to_rx(void);
 void can_flush_rx(void);
 uint32_t can_get_bitrate_bps(void);
+
+/* Status for the OLED display. */
+/* Milliseconds since the last received frame, or -1 if no frame was received since boot / since the bus was enabled. */
+int64_t can_get_ms_since_last_frame(void);
+/* Controller error state (CAN_ERR_STATE_* in can_backend.h), CAN_ERR_STATE_UNKNOWN while the bus is disabled. */
+uint8_t can_get_error_state(void);
 #endif

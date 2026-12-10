@@ -59,6 +59,7 @@
 #include "math.h"
 #include "dev_status.h"
 #include "hw_config.h"
+#include "oled_display.h"
 
 #define TAG 			  __func__
 
@@ -507,6 +508,11 @@ static void adc_task(void *pvParameters)
 			if(sleep_state == SLEEP_STATE)
 			{
 				ESP_LOGW(TAG, "sleeping");
+				if(!dev_status_is_sleeping())
+				{
+					dev_status_set_bits(DEV_SLEEP_BIT);	// keeps the display task from waking the panel after the light sleep timer
+				}
+				oled_display_sleep();
 				can_disable();
 				wifi_network_deinit();
 				ble_disable();

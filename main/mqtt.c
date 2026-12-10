@@ -101,6 +101,24 @@ typedef struct
 } CANFilter;
 
 static CANFilter *mqtt_canflt_values = NULL;
+
+static volatile uint32_t mqtt_last_pub_ms = 0;
+static volatile bool mqtt_last_pub_valid = false;
+
+static void mqtt_mark_publish(void)
+{
+	mqtt_last_pub_ms = (uint32_t)(esp_timer_get_time() / 1000);
+	mqtt_last_pub_valid = true;
+}
+
+int64_t mqtt_get_ms_since_last_publish(void)
+{
+	if(!mqtt_last_pub_valid)
+	{
+		return -1;
+	}
+	return (uint32_t)((uint32_t)(esp_timer_get_time() / 1000) - mqtt_last_pub_ms);
+}
 static uint32_t mqtt_canflt_size = 0;
 
 
@@ -140,6 +158,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 			break;
 		case MQTT_EVENT_PUBLISHED:
 			ESP_LOGI(TAG, "MQTT_EVENT_PUBLISHED, msg_id=%d", event->msg_id);
+			mqtt_mark_publish();
 			xEventGroupSetBits(s_mqtt_event_group, PUB_SUCCESS_BIT);
 			break;
 		case MQTT_EVENT_DATA:
@@ -599,7 +618,10 @@ void mqtt_publish(char *topic, char *data, int len, int qos, int retain)
 
         if(data_len < MQTT_TX_RX_BUF_SIZE)
         {
-            esp_mqtt_client_publish(client, topic, data, len, qos, retain);
+            if(esp_mqtt_client_publish(client, topic, data, len, qos, retain) >= 0)
+            {
+                mqtt_mark_publish();
+            }
         }
         else
         {

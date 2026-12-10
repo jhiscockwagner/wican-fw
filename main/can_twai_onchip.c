@@ -424,4 +424,24 @@ uint32_t can_backend_msgs_to_rx(void)
 	return uxQueueMessagesWaiting(s_rx_queue);
 }
 
+uint8_t can_backend_get_error_state(void)
+{
+	twai_node_handle_t node = s_node;
+	twai_node_status_t status;
+
+	if(node == NULL || twai_node_get_info(node, &status, NULL) != ESP_OK)
+	{
+		return CAN_ERR_STATE_UNKNOWN;
+	}
+
+	switch(status.state)
+	{
+		case TWAI_ERROR_ACTIVE:		return CAN_ERR_STATE_ACTIVE;
+		case TWAI_ERROR_WARNING:	return CAN_ERR_STATE_WARNING;
+		case TWAI_ERROR_PASSIVE:	return CAN_ERR_STATE_PASSIVE;
+		case TWAI_ERROR_BUS_OFF:	return CAN_ERR_STATE_BUS_OFF;
+		default:					return CAN_ERR_STATE_UNKNOWN;
+	}
+}
+
 #endif /* CAN_BACKEND_ONCHIP */

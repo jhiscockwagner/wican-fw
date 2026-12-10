@@ -33,6 +33,7 @@
 #include "lwip/sockets.h"
 #include "can.h"
 #include "can_backend.h"
+#include "esp_timer.h"
 #include "hw_config.h"
 
 static EventGroupHandle_t s_can_event_group = NULL;
@@ -59,6 +60,8 @@ static uint8_t datarate = CAN_500K;
 //static uint8_t bus_state = OFF_BUS;
 // static uint32_t mask = 0xFFFFFFFF;
 // static uint32_t filter = 0;
+static volatile uint32_t last_rx_ms = 0;	// esp_timer based, only valid if last_rx_valid
+static volatile bool last_rx_valid = false;
 static can_cfg_t can_cfg = {.bus_state = END_BUS, .auto_bitrate = 0, .auto_tx = 1, .mask = 0xFFFFFFFF, .filter = 0};
 
 //block tx/rx
@@ -110,6 +113,7 @@ void can_enable(void)
 	};
 
 	ESP_ERROR_CHECK(can_backend_start(&bcfg));
+	last_rx_valid = false;
 	can_unblock();
 	can_cfg.bus_state = ON_BUS;
 #ifdef CAN_STDBY_GPIO_NUM
@@ -300,7 +304,13 @@ esp_err_t can_receive(can_frame_t *message, TickType_t ticks_to_wait)
 	// }
 	// else
 	{
-		return can_backend_receive(message, ticks_to_wait);
+		ret = can_backend_receive(message, ticks_to_wait);
+		if(ret == ESP_OK)
+		{
+			last_rx_ms = (uint32_t)(esp_timer_get_time() / 1000);
+			last_rx_valid = true;
+		}
+		return ret;
 	}
 }
 
@@ -343,6 +353,24 @@ void can_flush_rx(void)
 uint32_t can_msgs_to_rx(void)
 {
 	return can_backend_msgs_to_rx();
+}
+
+int64_t can_get_ms_since_last_frame(void)
+{
+	if(!last_rx_valid)
+	{
+		return -1;
+	}
+	return (uint32_t)((uint32_t)(esp_timer_get_time() / 1000) - last_rx_ms);
+}
+
+uint8_t can_get_error_state(void)
+{
+	if(can_cfg.bus_state != ON_BUS)
+	{
+		return CAN_ERR_STATE_UNKNOWN;
+	}
+	return can_backend_get_error_state();
 }
 
 uint32_t can_get_bitrate_bps(void)

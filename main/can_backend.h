@@ -34,4 +34,12 @@ esp_err_t can_backend_transmit(const can_frame_t *frame, TickType_t ticks_to_wai
 void can_backend_flush_rx(void);
 uint32_t can_backend_msgs_to_rx(void);
 
+/* Controller error state, used by the status display. CAN_ERR_STATE_UNKNOWN when the controller is not running. */
+#define CAN_ERR_STATE_ACTIVE	0
+#define CAN_ERR_STATE_WARNING	1
+#define CAN_ERR_STATE_PASSIVE	2
+#define CAN_ERR_STATE_BUS_OFF	3
+#define CAN_ERR_STATE_UNKNOWN	0xFF
+uint8_t can_backend_get_error_state(void);
+
 #endif

@@ -28,6 +28,35 @@ The CAN backend for this chip lives in `main/can_twai_onchip.c`; the ESP32-C3/S3
 | yellow (green + red) | CAN traffic (flashes) |
 | white | connected + CAN traffic |
 
+### OLED status display (optional)
+
+An SSD1306 128x64 I2C module can be attached to the FPC header. It is optional: without it the firmware runs as before
+(the display task only probes the bus every 10 s).
+
+| Display | Board |
+|---|---|
+| GND | FPC PIN1 |
+| VCC (3.3 V) | FPC PIN2 |
+| SCL | FPC PIN4 = GPIO9 |
+| SDA | FPC PIN5 = GPIO8 |
+
+Address 0x3C (define `OLED_I2C_ADDR` in `main/hw_config.h` for modules at 0x3D); pins are `OLED_I2C_SDA_GPIO` / `OLED_I2C_SCL_GPIO`.
+SH1106 based modules are not supported.
+
+```
+WiCAN Up 1d 02:13:45      uptime
+AP ON  clients 2          Wi-Fi access point state / connected clients
+STA 192.168.100.100       station IP ("STA connecting..." / "STA off")
+RSSI -61dBm Vin 12.6V     station signal, input voltage
+CAN OK 500k               OK = frame within 5 s, IDLE = no traffic, ERR-WARN / ERR-PASSIVE / BUS-OFF, OFF
+Last frame 3s             time since the last received CAN frame
+MQTT OK                   OFF (disabled) / OK / DISCONNECTED
+Last push 4s              time since the last successful MQTT publish
+```
+
+A splash with the firmware version is shown for 2 s at power-up. The panel is switched off while the firmware
+sleeps (`DEV_SLEEP_BIT`) and re-initialised on wake-up. This board never enters sleep mode, so there the display stays on.
+
 ---
 
 ## Path A - prebuilt image + browser flasher (no toolchain)
