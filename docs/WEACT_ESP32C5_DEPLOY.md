@@ -117,7 +117,7 @@ Regression check of the stock board: `idf.py -B build_c3 build` (default `WICAN_
 
 1. `idf.py monitor` (or any serial terminal on the USB port): the log shows `project_hardware_rev: WeAct ESP32-C5 CAN-FD` and `TWAI node enabled: tx=23 rx=24 500000 bit/s`.
 2. LED: green while running.
-3. Join the Wi-Fi AP `WiCAN_xxxxxx` (2.4 GHz), open `http://192.168.80.1` for the web UI. Configure CAN bitrate, protocol (SLCAN / SavvyCAN / ELM327 ...), BLE and MQTT there. LED turns cyan when a client connects.
+3. Join the Wi-Fi AP `WiCAN_xxxxxx` (2.4 GHz, default password `@meatpi#`, WPA2/WPA3 mixed mode; if a client refuses it, try another device and check that the board's saved `config.json` still has `"ap_pass":"@meatpi#"` in the boot log), open `http://192.168.80.1` for the web UI. Configure CAN bitrate, protocol (SLCAN / SavvyCAN / ELM327 ...), BLE and MQTT there. LED turns cyan when a client connects.
 4. Bench test without a bus: open the SLCAN channel in loopback mode with the `Y` command (TCP `192.168.80.1:3333`, e.g. `S6\r` `Y\r` `t12320011\r` - the frame is received back), or connect the board to a second CAN node with `O`. On a real bus use 500 kbit/s first, terminate the bus (the board has split termination with solder jumper `K3`) and confirm `t...` frames in SavvyCAN (TCP `192.168.80.1:3333`) or any SLCAN client.
 5. Vin: apply 6-36 V to the OBD/screw terminal; the web UI battery voltage should match a multimeter within ~0.2 V.
 6. OTA: use the web UI firmware update with `build_c5/wican-fw_weact_c5_*.bin` (must stay below 4 MB).

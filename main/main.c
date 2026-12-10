@@ -630,7 +630,15 @@ void app_main(void)
 	// pdTRUE, /* BIT_0 should be cleared before returning. */
 	// pdFALSE, /* Don't wait for both bits, either bit will do. */
 	// portMAX_DELAY);/* Wait forever. */  
+#if HARDWARE_VER == WICAN_WEACT_C5_CANFD
+	// Development board on USB: keep warnings/errors and the AutoPID/ELM327 progress visible on the console
+	esp_log_level_set("*", ESP_LOG_WARN);
+	esp_log_level_set("autopid_task", ESP_LOG_INFO);
+	esp_log_level_set("autopid_parser", ESP_LOG_INFO);
+	esp_log_level_set("elm327_process_cmd", ESP_LOG_INFO);
+#else
 	esp_log_level_set("*", ESP_LOG_NONE);
+#endif
 	// esp_log_level_set("autopid_parser", ESP_LOG_ERROR);
 	// esp_log_level_set("autopid_task", ESP_LOG_ERROR);
 	// esp_log_level_set("elm327_process_cmd", ESP_LOG_ERROR);
