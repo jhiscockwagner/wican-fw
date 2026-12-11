@@ -53,6 +53,10 @@
 #include "lwip/err.h"
 #include <errno.h>
 
+/* Web handlers must never block the single threaded HTTP server for long */
+#define AUTOPID_DATA_REQUEST_TIMEOUT_MS		2500
+#define AUTOPID_CONFIG_MUTEX_TIMEOUT_MS		2000
+
 #define TAG "AUTOPID"
 
 #define TEMP_BUFFER_LENGTH  32
@@ -937,8 +941,16 @@ char *autopid_data_read(void)
     if (xEventGroupGetBits(xautopid_event_group) & AUTOPID_POLLING_DISABLED_BIT) {
         // Set the request bit to signal autopid task
         xEventGroupSetBits(xautopid_event_group, AUTOPID_REQUEST_BIT);
-        
+
+        // The caller is the (single threaded) web server. A full polling cycle without an answering
+        // ECU takes ~1 s per parameter, so never wait for it unbounded: after the timeout the values
+        // of the previous cycle are returned and the web server stays responsive.
+        TickType_t wait_start = xTaskGetTickCount();
         while (xEventGroupGetBits(xautopid_event_group) & AUTOPID_REQUEST_BIT) {
+            if ((xTaskGetTickCount() - wait_start) > pdMS_TO_TICKS(AUTOPID_DATA_REQUEST_TIMEOUT_MS)) {
+                ESP_LOGW(TAG, "Polling cycle still running, returning previous values");
+                break;
+            }
             vTaskDelay(pdMS_TO_TICKS(100)); // Small delay to prevent busy waiting
         }
     }
@@ -1037,10 +1049,11 @@ char* autopid_get_config(void)
         return NULL;
     }
 
-    // Take mutex with timeout
-    if (xSemaphoreTake(all_pids->mutex, portMAX_DELAY) != pdTRUE) {
-        ESP_LOGE(TAG, "Failed to take mutex");
-        DEBUG_LOGE(TAG, "Failed to take mutex");
+    // The polling task holds this mutex for a whole cycle (up to ~1 s per parameter without an ECU),
+    // so wait only briefly: the caller is the single threaded web server.
+    if (xSemaphoreTake(all_pids->mutex, pdMS_TO_TICKS(AUTOPID_CONFIG_MUTEX_TIMEOUT_MS)) != pdTRUE) {
+        ESP_LOGW(TAG, "Polling task busy, config not available right now");
+        DEBUG_LOGW(TAG, "Polling task busy, config not available right now");
         return NULL;
     }
     
@@ -1049,6 +1062,7 @@ char* autopid_get_config(void)
     {
         ESP_LOGE(TAG, "Failed to create JSON object");
         DEBUG_LOGE(TAG, "Failed to create JSON object");
+        xSemaphoreGive(all_pids->mutex);
         return NULL;
     }
 
@@ -1799,7 +1813,7 @@ static void autopid_task(void *pvParameters)
 
         vTaskDelay(pdMS_TO_TICKS(10));
 
-        if (strcmp("enable", all_pids->grouping) == 0 && all_pids->group_destination_type == DEST_MQTT_TOPIC && wc_timer_is_expired(&group_cycle_timer))
+        if (all_pids->grouping && strcmp("enable", all_pids->grouping) == 0 && all_pids->group_destination_type == DEST_MQTT_TOPIC && wc_timer_is_expired(&group_cycle_timer))
         {
             wc_timer_set(&group_cycle_timer, all_pids->cycle);
             
