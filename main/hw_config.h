@@ -66,6 +66,9 @@
 #define BUTTON_GPIO_NUM				28		// BOOT strap pin, active low
 #define VIN_ADC_GPIO				1		// 5.1k/51k/5.1k divider
 #define VIN_DIVIDER					12.0f
+/* The ADC config of the VIN pin (GPIO1) has been seen to hang the chip (interrupt WDT in rtc_gpio_deinit)
+ * in APStation mode. VIN monitoring is therefore OFF by default on this board; comment this out to re-enable. */
+#define WEACT_C5_VIN_ADC_DISABLED
 /* SSD1306 128x64 status display on I2C (FPC header: PIN2 = 3.3V, PIN5 = GPIO8, PIN4 = GPIO9, PIN1 = GND).
  * Neither pin is a strapping pin. Address 0x3C (0x3D on some modules: define OLED_I2C_ADDR to override). */
 #define OLED_I2C_SDA_GPIO			8
