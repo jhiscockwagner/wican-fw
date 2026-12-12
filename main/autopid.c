@@ -1041,6 +1041,14 @@ bool autopid_get_ecu_status(void)
 char* autopid_get_config(void)
 {
     static char *response_str;
+    // The parameter list only changes when the config is saved, which reboots the device, so it is
+    // built once. The polling task holds all_pids->mutex for the whole cycle (~0.6 s per PID with an
+    // answering ECU) and the caller is the single threaded web server: never make it wait.
+    static char *config_cache = NULL;
+
+    if (config_cache) {
+        return strdup(config_cache);
+    }
 
     // Check if all_pids and mutex are valid
     if (!all_pids || !all_pids->mutex) {
@@ -1109,6 +1117,9 @@ char* autopid_get_config(void)
     response_str = cJSON_PrintUnformatted(parameters_object);
     cJSON_Delete(parameters_object);
     xSemaphoreGive(all_pids->mutex);
+    if (response_str) {
+        config_cache = strdup(response_str);
+    }
     return response_str;
 }
 
@@ -1577,6 +1588,8 @@ static void autopid_task(void *pvParameters)
     DEBUG_LOGI(TAG, "Autopid polling disabled");
         xEventGroupSetBits(xautopid_event_group, AUTOPID_POLLING_DISABLED_BIT);
     }
+
+    free(autopid_get_config());	// warm the cached config JSON before the polling loop starts holding the mutex
 
     ESP_LOGI(TAG, "Autopid Start loop");
     DEBUG_LOGI(TAG, "Autopid Start loop");
