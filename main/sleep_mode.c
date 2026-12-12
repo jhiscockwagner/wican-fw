@@ -366,7 +366,18 @@ static void adc_task(void *pvParameters)
     	alert_voltage = 16.0f;
     }
 
+#if HARDWARE_VER == WICAN_WEACT_C5_CANFD
+    // Experimental: on the ESP32-C5 the first ADC channel config (LP-IO deinit of the VIN pin) has
+    // been seen to trigger an interrupt-watchdog panic when it ran concurrently with Wi-Fi STA
+    // start-up. Let Wi-Fi/PHY bring-up settle first.
+    ESP_LOGI(TAG, "delaying VIN ADC init until Wi-Fi start-up settles");
+    vTaskDelay(pdMS_TO_TICKS(5000));
+    ESP_LOGI(TAG, "VIN ADC init start");
+#endif
     oneshot_adc_init();
+#if HARDWARE_VER == WICAN_WEACT_C5_CANFD
+    ESP_LOGI(TAG, "VIN ADC init done");
+#endif
 
 	if(config_server_get_sleep_time((uint32_t*)&sleep_time) == -1)
 	{
